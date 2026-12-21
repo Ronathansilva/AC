@@ -67,8 +67,8 @@ TEXTURES = [
     ("PLASTER", "noctua/wall/plast01.jpg"),     # 6: parede lisa acima das faixas
     ("GLASS",   "arcitool/Glasbausteine.jpg"),  # 7: tijolo de vidro no alto do salao
     ("CEIL",    "toca/droppedceiling.jpg"),     # 8: forro dos ambientes cobertos
-    ("LOCKER",  "3dcafe/door15.jpg"),           # 9: bancos de armarios de metal
-    ("WOOD",    "makke/wood_01.jpg"),           # 10: bancos de madeira
+    ("WOOD",    "makke/wood_01.jpg"),           # 9: bancos, arquibancada, espreguicadeiras
+    ("GRASS",   "arcitool/Wiese3.jpg"),         # 10: terra dos canteiros
 ]
 T = {name: i for i, (name, _) in enumerate(TEXTURES)}
 
@@ -76,10 +76,10 @@ MAPMODELS = [  # (rad, h, zoff, snap, caminho) como em config/default_map_settin
     ("LOCKER", 1, 6, 0, 0, "makke/locker"),
     ("LAMP", 0, 0, 0, 0, "makke/fluorescent_lamp"),
     ("PALM", 0, 17, 0, 0, "toca/palmtree1"),
-    ("PLANT", 0, 0, 0, 0, "makke/plant_leafy"),
 ]
 M = {m[0]: i for i, m in enumerate(MAPMODELS)}
 SOUNDS = ["ambience/water.ogg"]
+LOCKER_N, LOCKER_S = 0, 180      # angulo do armario encostado na parede norte / sul da sala
 
 
 # ---------------------------------------------------------------- temas dos ambientes
@@ -247,49 +247,56 @@ def build_geometry():
     sink(52, 56, 76, 72, -6)
     for i in range(5):
         sink(52 + i, 67, 53 + i, 72, -1 - i)
-    # trampolins: plataforma de 4 cubos com escada, prancha avancando sobre a agua
+    # torre de salto na borda oeste da piscina (4 cubos), com escada de 1 cubo por degrau
     for i in range(4):
-        raise_(39 + i, 61, 40 + i, 67, i + 1, T["TILE_W"])
-    raise_(43, 61, 49, 67, 4, T["TILE_W"])
-    raise_(49, 63, 55, 65, 4, T["TILE_W"])
+        raise_(42 + i, 61, 43 + i, 67, i + 1, T["TILE_W"])
+    raise_(46, 61, 52, 67, 4, T["TILE_W"])
     # hidromassagem em degraus de 1 cubo: borda a -1, banco a -2, fundo a -3
     sink(41, 74, 49, 82, -1)
     sink(42, 75, 48, 81, -2)
     sink(43, 76, 47, 80, -3)
-    # cobertura no salao
-    raise_(82, 74, 84, 86, 7, T["TILE_W"])        # divisoria alta (nao se pula)
-    raise_(58, 80, 70, 81, 3, T["TILE_W"])        # mureta na frente da porta central
-    raise_(70, 76, 72, 84, 6, T["LOCKER"], T["TILE_G"])   # banco de armarios
-    raise_(88, 66, 89, 70, 2, T["WOOD"])          # banco de madeira na galeria
+    # arquibancada de 3 degraus encostada na parede do vestiario, de frente para a piscina
+    for i, y in enumerate((84, 86, 88)):
+        raise_(70, y, 86, y + 2, i + 1, T["TILE_W"], T["WOOD"])
+    # canteiros com palmeira (cobertura baixa) e espreguicadeiras na beira da piscina
+    raise_(53, 82, 57, 86, 2, T["TILE_W"], T["GRASS"])
+    raise_(74, 75, 78, 79, 2, T["TILE_W"], T["GRASS"])
+    for x in (58, 62, 66):
+        raise_(x, 75, x + 2, 79, 1, T["WOOD"])
 
     # ---------------- vestiario CLA (sul, vermelho); o RVSF e o mesmo girado (azul)
     # parede salao/vestiario y 90..93 com tres portas
     door(36, 90, 41, 93, "red")
     door(61, 90, 67, 93, "red")
     door(87, 90, 92, 93, "red")
-    # sala dos armarios (spawns)
+    # sala dos armarios (spawns): armarios nas paredes (modelos) e bancos no meio
     area(28, 93, 98, 105, "red")
-    raise_(50, 95, 52, 101, 6, T["LOCKER"], T["TILE_G"])
-    raise_(76, 95, 78, 101, 6, T["LOCKER"], T["TILE_G"])
-    # sala dos chuveiros (bandeira), atras de uma parede com duas portas
+    raise_(53, 99, 59, 100, 2, T["WOOD"])         # bancos fora da frente das portas
+    raise_(81, 99, 89, 100, 2, T["WOOD"])
+    # sala dos fundos (bandeira no meio), atras de uma parede com duas portas
     door(44, 105, 50, 108, "red")
     door(72, 105, 78, 108, "red")
     area(28, 108, 98, 118, "red")
-    raise_(54, 113, 64, 115, 2, T["WOOD"])        # banco comprido no meio da sala
-    for x in (86, 90, 94):                        # boxes de chuveiro
-        raise_(x, 108, x + 1, 113, 7, T["TILE_W"])
+    raise_(38, 112, 54, 113, 2, T["WOOD"])        # banco na frente dos armarios do fundo
+    for x in (80, 84, 88, 92):                    # boxes de chuveiro encostados na parede do fundo
+        raise_(x, 113, x + 1, 118, 7, T["TILE_W"])
 
     # ---------------- corredor de servico: fundo do vestiario -> galeria do salao
     area(101, 72, 106, 115, "serv")
     door(96, 74, 101, 80, "serv")                 # porta para a galeria
     door(98, 108, 101, 115, "serv")               # porta para os chuveiros
-    pillar(101, 92, 103, 95)                      # quebra a linha de tiro do corredor
+    pillar(101, 92, 106, 95)                      # porta corta-fogo no meio do corredor
+    door(102, 92, 105, 95, "serv", 7)
 
     finish_walls()
 
 
 # ================================================================ entidades
 ents = []
+# (x inicial, x final, y, angulo): armarios a cada 2 cubos, de costas para a parede
+LOCKER_ROWS = [(43, 59, 94, LOCKER_N), (69, 85, 94, LOCKER_N),            # parede do salao
+               (30, 42, 104, LOCKER_S), (52, 70, 104, LOCKER_S), (80, 96, 104, LOCKER_S),
+               (38, 54, 117, LOCKER_S)]                                    # fundo, atras do banco
 
 
 def ent(x, y, z, etype, a1=0, a2=0, a3=0, a4=0):
@@ -318,19 +325,19 @@ def light(x, y, radius, r, g=0, b=0):
 
 
 def build_entities():
-    # bandeiras no fundo de cada sala de chuveiros, em cantos opostos do mapa (diagonal):
+    # bandeiras dentro de cada base, no meio da sala dos fundos do vestiario:
     # para capturar e preciso atravessar o vestiario inimigo inteiro.
     # attr1 = angulo x10; yaw 0 olha para -y (norte), 180 para +y (sul).
-    ent(33, 114, 0, CTF_FLAG, 900, TEAM_CLA)
-    ent(RP - 33, RP - 114, 0, CTF_FLAG, 2700, TEAM_RVSF)
+    ent(63, 114, 0, CTF_FLAG, 0, TEAM_CLA)
+    ent(RP - 63, RP - 114, 0, CTF_FLAG, 1800, TEAM_RVSF)
 
     # 8 spawns por time na sala dos armarios, olhando para o salao
-    for x, y in [(34, 99), (42, 102), (56, 97), (60, 102), (68, 97), (72, 102), (84, 99), (92, 102)]:
+    for x, y in [(33, 97), (38, 98), (47, 97), (55, 97), (73, 97), (81, 97), (90, 98), (95, 97)]:
         ent(x, y, 0, PLAYERSTART, 0, TEAM_CLA)
         ent(RP - x, RP - y, 0, PLAYERSTART, 1800, TEAM_RVSF)
 
     # spawns FFA (DM, LSS, OSOK...) espalhados pelo mapa
-    for x, y in [(46, 86), (66, 76), (92, 82), (35, 70), (104, 88), (64, 110)]:
+    for x, y in [(46, 86), (70, 74), (92, 82), (35, 70), (104, 88), (88, 110)]:
         for k, (px, py) in enumerate(points(x, y)):
             ent(px, py, S(px, py).floor, PLAYERSTART, 1800 * k, TEAM_FFA)
 
@@ -338,13 +345,13 @@ def build_entities():
     item(I_AMMO, 40, 96)          # sala dos armarios
     item(I_AMMO, 88, 96)
     item(I_GRENADE, 64, 96)
-    item(I_HEALTH, 64, 102)
-    item(I_HELMET, 40, 116)       # sala dos chuveiros
+    item(I_HEALTH, 64, 101)
+    item(I_HELMET, 34, 110)       # sala dos fundos
     item(I_CLIPS, 76, 116)
     item(I_HEALTH, 96, 116)
     item(I_HEALTH, 35, 76)        # salao
-    item(I_AMMO, 78, 80)
-    item(I_GRENADE, 46, 64)       # em cima do trampolim
+    item(I_AMMO, 80, 80)
+    item(I_GRENADE, 49, 64)       # em cima da torre de salto
     item(I_AKIMBO, 103, 98)       # corredor de servico
     item(I_ARMOUR, 64, 64)        # colete unico no fundo da piscina (centro exato do mapa)
 
@@ -364,17 +371,15 @@ def build_entities():
         light(103, y, 14, 60)
 
     # decoracao (modelos nativos)
-    for y in (95, 97, 99, 101, 103):              # armarios na parede oeste do vestiario
-        mapmodel(M["LOCKER"], 29, y, 270)
-    for x in (31, 37, 43):                        # armarios na parede sul dos chuveiros
-        mapmodel(M["LOCKER"], x + 6, 117, 180)
+    # fileiras continuas de armarios encostadas nas paredes, entre as portas
+    for x0, x1, y, ang in LOCKER_ROWS:
+        for x in range(x0, x1 + 1, 2):
+            mapmodel(M["LOCKER"], x, y, ang)
     for x in range(36, 96, 12):                   # luminarias no forro dos vestiarios
         mapmodel(M["LAMP"], x, 99, 0, 9.4)
         mapmodel(M["LAMP"], x, 113, 0, 9.4)
-    mapmodel(M["PALM"], 50, 86)                   # palmeiras em volta da hidromassagem
-    mapmodel(M["PALM"], 52, 77)
-    mapmodel(M["PLANT"], 79, 88)
-    mapmodel(M["PLANT"], 33, 40 + 48)
+    mapmodel(M["PALM"], 55, 84)                   # palmeiras nos canteiros
+    mapmodel(M["PALM"], 76, 77)
 
     # som ambiente de agua no centro (attr1 = slot, attr2 = raio, attr4 = volume)
     ent(64, 64, 0, SOUND, 0, 40, 0, 100)
@@ -566,23 +571,94 @@ def read_and_validate(path, nslots):
 
     # acesso: a partir dos spawns de cada time, andando (degrau de ate 1 cubo, que o jogo
     # sobe sozinho, sem contar pulos) ou nadando ate a borda, todos os spawns, itens e bandeiras precisam ser alcancaveis
+    # caixas de colisao dos modelos (armarios, palmeiras): bloqueiam a passagem e nao podem
+    # cobrir spawns, itens ou bandeiras (raio do jogador ~1.1 cubo)
+    boxes = []
+    for e in entities:
+        if e[4] == MAPMODEL and e[5] < len(MAPMODELS) and MAPMODELS[e[5]][2] > 0:
+            boxes.append((e[0], e[1], MAPMODELS[e[5]][1], e[2], MAPMODELS[e[5]][2]))
+    blocked = set()
+    for bx, by, rad, bz, bh in boxes:
+        if bh < PLAYERHEIGHT:
+            continue
+        for cy in range(int(by - rad - 3), int(by + rad + 3)):
+            for cx in range(int(bx - rad - 3), int(bx + rad + 3)):
+                if abs(cx + 0.5 - bx) < rad + 1.1 and abs(cy + 0.5 - by) < rad + 1.1:
+                    blocked.add((cx, cy))
+    for e in entities:
+        if e[4] in (PLAYERSTART, CTF_FLAG) or I_CLIPS <= e[4] <= I_AKIMBO:
+            for bx, by, rad, bz, bh in boxes:
+                if abs(e[0] - bx) < rad + 1.2 and abs(e[1] - by) < rad + 1.2 and bz <= G(e[0], e[1])[1] + 2:
+                    errors.append(f"entidade {e[4]} em {e[0]},{e[1]} dentro da colisao de um modelo")
+
+    def step_ok(p, q):
+        a, b = G(*p), G(*q)
+        if q in blocked or not open_(b):
+            return False
+        up = b[1] - a[1]
+        lim = (wl + 1 - a[1]) if a[1] < wl else 1     # na agua da para subir nadando ate a borda
+        return up <= max(lim, 1) and min(a[2], b[2]) - max(a[1], b[1]) >= PLAYERHEIGHT
+
     def walk(start):
+        """Passos de 1 celula, mas o jogador (~2.2 cubos de largura) so passa se a faixa
+        vizinha, de um dos lados, tambem estiver livre: passagens de 1 cubo nao contam."""
         reach, q = {start}, deque([start])
         while q:
             cx, cy = q.popleft()
-            a = G(cx, cy)
             for dx, dy in DIRS:
                 nb = (cx + dx, cy + dy)
-                b = G(*nb)
-                if nb in reach or not open_(b):
+                if nb in reach or not step_ok((cx, cy), nb):
                     continue
-                up = b[1] - a[1]
-                swim = a[1] < wl                          # na agua da para subir nadando
-                lim = (wl + 1 - a[1]) if swim else 1
-                if up <= max(lim, 1) and min(a[2], b[2]) - max(a[1], b[1]) >= PLAYERHEIGHT:
-                    reach.add(nb)
-                    q.append(nb)
+                if not any(step_ok((cx, cy), (cx + sx, cy + sy)) and step_ok(nb, (nb[0] + sx, nb[1] + sy))
+                           for sx, sy in ((dy, dx), (-dy, -dx))):
+                    continue
+                reach.add(nb)
+                q.append(nb)
         return reach
+
+    # cada porta (celulas abertas com verga baixa: teto <= 8, chao 0) precisa ter, dos dois
+    # lados, acesso ao resto do ambiente sem passar por outra porta: nada de bancos ou
+    # armarios fechando a frente de uma porta num bolsao
+    doorcells = {(x, y) for y in range(ssize) for x in range(ssize)
+                 if open_(G(x, y)) and G(x, y)[2] <= 8 and G(x, y)[1] == 0}
+    comps, seen = [], set()
+    for d in sorted(doorcells):
+        if d in seen:
+            continue
+        comp, q = {d}, deque([d])
+        seen.add(d)
+        while q:
+            cx, cy = q.popleft()
+            for dx, dy in DIRS:
+                nb = (cx + dx, cy + dy)
+                if nb in doorcells and nb not in seen:
+                    seen.add(nb)
+                    comp.add(nb)
+                    q.append(nb)
+        comps.append(comp)
+
+    def region(start, wall):
+        reach, q = {start}, deque([start])
+        while q and len(reach) < 60:
+            cx, cy = q.popleft()
+            for dx, dy in DIRS:
+                nb = (cx + dx, cy + dy)
+                if nb in reach or nb in wall or not step_ok((cx, cy), nb):
+                    continue
+                if not any(step_ok((cx, cy), (cx + sx, cy + sy)) and step_ok(nb, (nb[0] + sx, nb[1] + sy))
+                           for sx, sy in ((dy, dx), (-dy, -dx))):
+                    continue
+                reach.add(nb)
+                q.append(nb)
+        return reach
+
+    for comp in comps:
+        sides = {(cx + dx, cy + dy) for cx, cy in comp for dx, dy in DIRS} - doorcells
+        sides = {c for c in sides if open_(G(*c)) and c not in blocked}
+        for c in sides:
+            if len(region(c, doorcells)) < 60:
+                errors.append(f"porta perto de {min(comp)} sem acesso livre pelo lado {c}")
+                break
 
     spawns, flagpos = Counter(), {}
     for e in entities:
@@ -591,7 +667,9 @@ def read_and_validate(path, nslots):
             errors.append(f"entidade {ty} fora da area util em {x},{y}")
             continue
         if ty in (PLAYERSTART, CTF_FLAG) or I_CLIPS <= ty <= I_AKIMBO:
-            if not open_(G(x, y)):
+            # o ponto fica na quina de 4 celulas: todas abertas e na mesma altura
+            around = [G(x - i, y - j) for i in (0, 1) for j in (0, 1)]
+            if not all(open_(c) for c in around) or len({c[1] for c in around}) != 1:
                 errors.append(f"entidade {ty} em {x},{y} sem espaco para o jogador")
         if ty == PLAYERSTART:
             spawns[a2] += 1
