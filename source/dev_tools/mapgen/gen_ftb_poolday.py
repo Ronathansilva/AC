@@ -66,7 +66,7 @@ TEXTURES = [
     ("TILE_G",  "noctua/tiles/16tile10.jpg"),   # 5: azulejo cinza (corredores de servico)
     ("PLASTER", "noctua/wall/plast01.jpg"),     # 6: parede lisa acima das faixas
     ("CEIL",    "toca/droppedceiling.jpg"),     # 7: forro dos ambientes cobertos
-    ("WOOD",    "makke/wood_01.jpg"),           # 8: bancos, arquibancada, espreguicadeiras
+    ("WOOD",    "makke/wood_01.jpg"),           # 8: assento da arquibancada
     ("GRASS",   "arcitool/Wiese3.jpg"),         # 9: terra dos canteiros
 ]
 T = {name: i for i, (name, _) in enumerate(TEXTURES)}
@@ -266,15 +266,13 @@ def build_geometry():
     door(36, 90, 41, 93, "red")
     door(61, 90, 67, 93, "red")
     door(87, 90, 92, 93, "red")
-    # sala dos armarios (spawns): armarios nas paredes (modelos) e bancos no meio
+    # sala dos armarios (spawns): fileira de armarios na parede do fundo (modelos)
     area(28, 93, 98, 105, "red")
-    raise_(53, 99, 59, 100, 2, T["WOOD"])         # bancos fora da frente das portas
-    raise_(81, 99, 89, 100, 2, T["WOOD"])
     # sala dos fundos (bandeira no meio), atras de uma parede com duas portas
     door(44, 105, 50, 108, "red")
     door(72, 105, 78, 108, "red")
     area(28, 108, 98, 118, "red")
-    raise_(38, 112, 54, 113, 2, T["WOOD"])        # banco na frente dos armarios do fundo
+    raise_(38, 112, 54, 113, 2, T["TILE_W"])      # banco de alvenaria azulejado diante dos armarios
     for x in (80, 84, 88, 92):                    # boxes de chuveiro encostados na parede do fundo
         raise_(x, 113, x + 1, 118, 7, T["TILE_W"])
 
