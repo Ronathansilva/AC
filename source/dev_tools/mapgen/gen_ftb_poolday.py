@@ -5,8 +5,9 @@ Gerador do mapa ftb_poolday (AssaultCube, formato .cgz versao 10).
 Clube de natacao azulejado e compacto, feito para CTF 8v8 de ritmo rapido: um salao a ceu
 aberto com a piscina grande no centro e uma piscina menor de cada lado, o vestiario vermelho do
 time CLA a oeste e o azul do RVSF a leste, cada um abrindo direto para o salao por duas portas
-e com a bandeira la dentro, no fundo. Base, piscina, base: ao norte e ao sul corre um corredor
-lateral que liga um vestiario ao outro e tem duas passagens para o salao (rota de flanco).
+e com a bandeira la dentro, no fundo. Base, piscina, base: ao norte e ao sul corre uma lateral
+a ceu aberto que liga um vestiario ao outro, separada do salao so por uma meia-parede com duas
+aberturas (rota de flanco).
 O mapa tem simetria de rotacao de 180 graus: os dois times tem exatamente o mesmo caminho.
 Usa apenas texturas, modelos e sons nativos do jogo.
 
@@ -95,7 +96,6 @@ THEMES = {
     "hall":  Theme("hall", T["TILE_W"], T["TILE_W"], T["POOL"], T["TILE_W"], HALLH, T["SKY"], 7),
     "red":   Theme("red", T["TILE_R"], T["TILE_R"], T["TILE_W"], T["TILE_W"], 11, T["CEIL"], 5),
     "blue":  Theme("blue", T["TILE_B"], T["TILE_B"], T["TILE_W"], T["TILE_W"], 11, T["CEIL"], 5),
-    "serv":  Theme("serv", T["TILE_W"], T["TILE_W"], T["POOL"], T["TILE_W"], 9, T["CEIL"], 4),
 }
 OTHER_SIDE = {"red": "blue", "blue": "red"}   # o vestiario do outro lado do mapa troca de cor
 
@@ -258,13 +258,15 @@ def build_geometry():
     door(33, 50, 36, 55, "red")                   # duas portas para o salao
     door(33, 73, 36, 78, "red")
 
-    # ---------------- corredores laterais: um ao sul e o gemeo girado ao norte. Cada um vai
-    # de uma base a outra pela lateral do salao, com duas passagens para o salao.
-    area(24, 87, 104, 94, "serv")
-    door(24, 80, 30, 87, "serv")                  # vestiario CLA -> corredor sul
-    door(98, 80, 104, 87, "serv")                 # corredor sul -> vestiario RVSF
-    door(52, 84, 57, 87, "serv")                  # passagens para o salao
-    door(71, 84, 76, 87, "serv")
+    # ---------------- laterais: um corredor ao sul e o gemeo girado ao norte, a ceu aberto, que
+    # vai de uma base a outra. Nao e fechado: do salao ele e separado so por uma meia-parede
+    # azulejada (da para ver e atirar por cima), com duas aberturas para passar.
+    area(24, 87, 104, 94, "hall")
+    area(36, 84, 92, 87, "hall")                  # tira a parede cheia entre o salao e a lateral
+    for x0, x1 in ((36, 52), (57, 71), (76, 92)):
+        raise_(x0, 85, x1, 86, 3, T["TILE_W"])    # meia-parede; aberturas em x 52..56 e 71..75
+    door(24, 80, 30, 87, "hall")                  # vestiario CLA -> lateral sul
+    door(98, 80, 104, 87, "hall")                 # lateral sul -> vestiario RVSF
 
     finish_walls()
 
@@ -345,8 +347,6 @@ def build_entities():
             mapmodel(M["LOCKER"], x, y, LOCKER_W)
     for y in (52, 64, 76):                        # luminarias no forro
         mapmodel(M["LAMP"], 26, y, 90, 9.4)
-    for x in (34, 50, 66, 82, 98):
-        mapmodel(M["LAMP"], x, 91, 0, 7.4)
     mapmodel(M["PALM"], 64, 78)                   # palmeira no canteiro
 
     # som ambiente de agua no centro (attr1 = slot, attr2 = raio, attr4 = volume)
