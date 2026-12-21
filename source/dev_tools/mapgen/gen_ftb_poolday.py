@@ -3,12 +3,12 @@
 Gerador do mapa ftb_poolday (AssaultCube, formato .cgz versao 10).
 
 Clube de natacao azulejado e compacto, feito para CTF 8v8 de ritmo rapido: um salao a ceu
-aberto com a piscina grande no centro e uma piscina menor de cada lado, o vestiario vermelho do
-time CLA a oeste e o azul do RVSF a leste, cada um abrindo direto para o salao por duas portas
-e com a bandeira la dentro, no fundo. Base, piscina, base: ao norte e ao sul corre uma lateral
-a ceu aberto que liga um vestiario ao outro, separada do salao so por uma meia-parede com duas
-aberturas (rota de flanco).
-O mapa tem simetria de rotacao de 180 graus: os dois times tem exatamente o mesmo caminho.
+aberto com a piscina grande no centro e duas piscinas menores, o vestiario vermelho do time CLA
+a oeste e o azul do RVSF a leste, cada um abrindo direto para o salao por duas portas e com a
+bandeira la dentro, no fundo. Base, piscina, base, e uma lateral de cada jeito ligando um
+vestiario ao outro: ao sul uma varanda coberta sobre pilares, ao norte uma area de cabines a ceu
+aberto com divisorias e meias-paredes soltas (rotas de flanco).
+O mapa tem simetria de espelho leste-oeste: os dois times tem exatamente o mesmo caminho.
 Usa apenas texturas, modelos e sons nativos do jogo.
 
 Gera, a partir da raiz do repositorio:
@@ -52,8 +52,8 @@ SFACTOR = 7                      # grade de 128 x 128 cubos
 SSIZE = 1 << SFACTOR
 X0, X1 = 18, 110                 # area util (o resto e solido)
 Y0, Y1 = 28, 100
-R = 127                          # rotacao de 180 graus: celula (x,y) -> (127-x, 127-y)
-RP = 128                         #                       ponto (entidade) -> (128-x, 128-y)
+R = 127                          # espelho leste-oeste: celula (x,y) -> (127-x, y)
+RP = 128                         #                      ponto (entidade) -> (128-x, y)
 WATER = -1                       # nivel da agua (o chao das piscinas fica abaixo dele)
 HALLH = 10                       # altura do salao: paredes baixas e ceu aberto acima
 
@@ -123,9 +123,9 @@ def S(x, y):
 
 
 def rects(x0, y0, x1, y1):
-    """Retangulo [x0,x1)x[y0,y1) e sua copia girada 180 graus (uma so se coincidirem)."""
+    """Retangulo [x0,x1)x[y0,y1) e sua copia espelhada leste-oeste (uma so se coincidirem)."""
     a = (x0, y0, x1, y1)
-    b = (R + 1 - x1, R + 1 - y1, R + 1 - x0, R + 1 - y0)
+    b = (R + 1 - x1, y0, R + 1 - x0, y1)
     return [(a, False)] if a == b else [(a, False), (b, True)]
 
 
@@ -134,7 +134,7 @@ def themed(name, rotated):
 
 
 def area(x0, y0, x1, y1, theme, ceil=None, floor=0, ftex=None, wtex=None, utex=None, ctex=None):
-    """Abre um ambiente (e o seu gemeo girado) com o acabamento do tema."""
+    """Abre um ambiente (e o seu gemeo espelhado) com o acabamento do tema."""
     for (rx0, ry0, rx1, ry1), rot in rects(x0, y0, x1, y1):
         th = THEMES[themed(theme, rot)]
         for y in range(ry0, ry1):
@@ -237,36 +237,46 @@ def finish_walls():
 
 
 def build_geometry():
-    # Tudo e descrito na metade sul/oeste (lado CLA); rects() cria a copia girada (lado RVSF).
+    # Tudo e descrito na metade oeste (lado CLA); rects() cria a copia espelhada (lado RVSF).
+    # O espelho e leste-oeste, entao as duas laterais (norte e sul) podem ser diferentes entre
+    # si e continuam justas: cada time tem a mesma metade de cada lateral.
     # ---------------- salao da piscina (ceu aberto), x 36..92, y 44..84
     area(36, 44, 92, 84, "hall")
-    # piscina grande 24 x 16 no centro, 6 de profundidade, escada em dois cantos
+    # piscina grande 24 x 16 no centro, 6 de profundidade, escada nas duas pontas do lado sul
     sink(52, 56, 76, 72, -6)
     for i in range(5):
         sink(52 + i, 67, 53 + i, 72, -1 - i)
-    # piscina menor em degraus de 1 cubo (borda -1, banco -2, fundo -3)
-    sink(80, 74, 88, 82, -1)
-    sink(81, 75, 87, 81, -2)
-    sink(82, 76, 86, 80, -3)
-    # cobertura baixa: mureta azulejada e canteiro com palmeira
+    # piscinas menores nos cantos norte, em degraus de 1 cubo (borda -1, banco -2, fundo -3)
+    sink(40, 47, 48, 54, -1)
+    sink(41, 48, 47, 53, -2)
+    sink(42, 49, 46, 52, -3)
+    # cobertura baixa: muretas, meia-parede diante da base e canteiros com palmeira
     raise_(42, 77, 50, 78, 3, T["TILE_W"])
-    raise_(62, 76, 66, 80, 2, T["TILE_W"], T["GRASS"])
     raise_(42, 59, 44, 69, 4, T["TILE_W"])         # meia-parede azulejada entre a base e a piscina
+    raise_(62, 76, 66, 80, 2, T["TILE_W"], T["GRASS"])
+    raise_(62, 47, 66, 51, 2, T["TILE_W"], T["GRASS"])
 
-    # ---------------- vestiario CLA (oeste, vermelho); o RVSF e o mesmo girado (leste, azul)
+    # ---------------- vestiario CLA (oeste, vermelho); o RVSF e o mesmo espelhado (leste, azul)
     area(20, 48, 33, 80, "red")
     door(33, 50, 36, 55, "red")                   # duas portas para o salao
     door(33, 73, 36, 78, "red")
 
-    # ---------------- laterais: um corredor ao sul e o gemeo girado ao norte, a ceu aberto, que
-    # vai de uma base a outra. Nao e fechado: do salao ele e separado so por uma meia-parede
-    # azulejada (da para ver e atirar por cima), com duas aberturas para passar.
-    area(24, 87, 104, 94, "hall")
-    area(36, 84, 92, 87, "hall")                  # tira a parede cheia entre o salao e a lateral
-    for x0, x1 in ((36, 52), (57, 71), (76, 92)):
-        raise_(x0, 85, x1, 86, 3, T["TILE_W"])    # meia-parede; aberturas em x 52..56 e 71..75
-    door(24, 80, 30, 87, "hall")                  # vestiario CLA -> lateral sul
-    door(98, 80, 104, 87, "hall")                 # lateral sul -> vestiario RVSF
+    # ---------------- lateral sul: varanda coberta. Um telhado baixo apoiado em pilares, aberto
+    # para o salao, com a parede do fundo azulejada na cor de cada time e armarios encostados.
+    area(24, 84, 64, 93, "red", ceil=8, ctex=T["TILE_W"], ftex=T["TILE_W"])
+    for x in (40, 50, 60):
+        pillar(x, 84, x + 2, 86)                  # pilares do telhado, na borda do salao
+    door(24, 80, 30, 84, "red")                   # vestiario -> varanda
+
+    # ---------------- lateral norte: area de cabines a ceu aberto. Paredes azulejadas soltas:
+    # divisorias altas saindo do muro do fundo (cabines) e meias-paredes do lado do salao.
+    area(24, 33, 104, 41, "hall")
+    area(36, 41, 92, 44, "hall")                  # sem parede cheia entre o salao e a lateral
+    for x in (44, 54):
+        pillar(x, 33, x + 1, 38)                  # divisorias das cabines
+    raise_(38, 41, 48, 42, 4, T["TILE_W"])        # meias-paredes; passagens em x 36..37, 48..53, 60..67
+    raise_(54, 41, 60, 42, 4, T["TILE_W"])
+    door(24, 41, 30, 48, "red")                   # vestiario -> lateral norte
 
     finish_walls()
 
@@ -282,7 +292,7 @@ def ent(x, y, z, etype, a1=0, a2=0, a3=0, a4=0):
 
 
 def points(x, y):
-    a, b = (x, y), (RP - x, RP - y)
+    a, b = (x, y), (RP - x, y)
     return [a] if a == b else [a, b]
 
 
@@ -294,7 +304,7 @@ def item(etype, x, y):
 def mapmodel(idx, x, y, angle=0, elev=0):
     """attr1 = angulo x10, attr3 = elevacao x5 (entscale de MAPMODEL)."""
     for k, (px, py) in enumerate(points(x, y)):
-        ent(px, py, S(px, py).floor, MAPMODEL, ((angle + 180 * k) % 360) * 10, idx, int(elev * 5))
+        ent(px, py, S(px, py).floor, MAPMODEL, ((360 - angle if k else angle) % 360) * 10, idx, int(elev * 5))
 
 
 def light(x, y, radius, r, g=0, b=0):
@@ -306,48 +316,57 @@ def build_entities():
     # bandeira dentro de cada vestiario, no fundo: para capturar e preciso entrar na base inimiga.
     # attr1 = angulo x10; yaw 90 olha para +x, 270 para -x.
     ent(23, 64, 0, CTF_FLAG, 900, TEAM_CLA)
-    ent(RP - 23, RP - 64, 0, CTF_FLAG, 2700, TEAM_RVSF)
+    ent(RP - 23, 64, 0, CTF_FLAG, 2700, TEAM_RVSF)
 
     # 8 spawns por time no vestiario, olhando para o salao (yaw 90 = +x)
     for x, y in [(24, 51), (30, 51), (24, 77), (30, 77), (31, 57), (31, 71), (25, 56), (25, 72)]:
         ent(x, y, 0, PLAYERSTART, 900, TEAM_CLA)
-        ent(RP - x, RP - y, 0, PLAYERSTART, 2700, TEAM_RVSF)
+        ent(RP - x, y, 0, PLAYERSTART, 2700, TEAM_RVSF)
 
     # spawns FFA (DM, LSS, OSOK...)
-    for x, y in [(44, 70), (70, 80), (60, 92), (27, 84), (88, 66), (34, 92)]:
-        for k, (px, py) in enumerate(points(x, y)):
-            ent(px, py, S(px, py).floor, PLAYERSTART, 1800 * k, TEAM_FFA)
+    for x, y in [(44, 72), (70, 80), (40, 37), (27, 88), (88, 64), (34, 90)]:
+        for px, py in points(x, y):
+            ent(px, py, S(px, py).floor, PLAYERSTART, 0, TEAM_FFA)
 
     # Itens (nao existem armas no chao no AssaultCube: a arma primaria e escolhida no spawn)
     item(I_AMMO, 31, 53)          # vestiario
     item(I_HEALTH, 31, 75)
     item(I_HELMET, 23, 70)        # perto da bandeira
     item(I_HEALTH, 40, 82)        # salao
-    item(I_AMMO, 76, 80)
+    item(I_AMMO, 52, 80)
     item(I_GRENADE, 56, 81)
-    item(I_CLIPS, 30, 92)         # corredor lateral
-    item(I_AKIMBO, 64, 92)
+    item(I_CLIPS, 30, 90)         # varanda
+    item(I_AKIMBO, 64, 90)
+    item(I_GRENADE, 50, 39)       # cabines
     item(I_ARMOUR, 64, 64)        # colete unico no fundo da piscina (centro exato do mapa)
 
-    # luzes: salao claro + luz azulada das piscinas; vestiario e corredores
-    for y in (48, 58):
-        for x in range(40, 92, 12):
+    # luzes: salao claro + luz azulada das piscinas; vestiario, varanda e cabines
+    for y in (48, 60, 72):
+        for x in (40, 52, 64):
             light(x, y, 22, 90)
     light(58, 60, 16, 40, 110, 140)
-    light(70, 68, 16, 40, 110, 140)
-    light(84, 78, 10, 40, 110, 140)
+    light(58, 68, 16, 40, 110, 140)
+    light(44, 50, 10, 40, 110, 140)
     for y in (52, 64, 76):
         light(26, y, 16, 80, 72, 68)
-    for x in (30, 46, 62, 78, 94):               # corredor lateral inteiro
-        light(x, 91, 16, 60)
+    for x in (30, 42, 54, 64):
+        light(x, 89, 16, 70)
+        light(x, 37, 16, 80)
 
     # decoracao (modelos nativos)
     for x, y0, y1 in LOCKER_ROWS:
         for y in range(y0, y1 + 1, 2):
             mapmodel(M["LOCKER"], x, y, LOCKER_W)
+    for x in (47, 49, 51):                        # armarios nas cabines (porta para +y)
+        mapmodel(M["LOCKER"], x, 34, 0)
+    for x in (46, 48, 50):                        # armarios na varanda (porta para -y)
+        mapmodel(M["LOCKER"], x, 92, 180)
     for y in (52, 64, 76):                        # luminarias no forro
         mapmodel(M["LAMP"], 26, y, 90, 9.4)
-    mapmodel(M["PALM"], 64, 78)                   # palmeira no canteiro
+    for x in (36, 48, 58):                        # luminarias sob o telhado da varanda
+        mapmodel(M["LAMP"], x, 89, 0, 6.4)
+    mapmodel(M["PALM"], 64, 78)                   # palmeiras nos canteiros
+    mapmodel(M["PALM"], 64, 49)
 
     # som ambiente de agua no centro (attr1 = slot, attr2 = raio, attr4 = volume)
     ent(64, 64, 0, SOUND, 0, 40, 0, 100)
@@ -510,10 +529,10 @@ def read_and_validate(path, nslots):
     used = {v for c in grid for v in c[3:]}
     if max(used) >= nslots:
         errors.append(f"slot de textura {max(used)} sem 'texture' no cfg ({nslots} slots)")
-    # simetria de rotacao de 180 graus (tipo, chao e teto)
+    # simetria de espelho leste-oeste (tipo, chao e teto)
     for y in range(ssize):
         for x in range(ssize):
-            if G(x, y)[:3] != G(R - x, R - y)[:3]:
+            if G(x, y)[:3] != G(R - x, y)[:3]:
                 errors.append(f"geometria assimetrica em {x},{y}")
                 break
 
@@ -659,7 +678,7 @@ def read_and_validate(path, nslots):
         for e in entities:
             if (e[4] in (PLAYERSTART, CTF_FLAG) or I_CLIPS <= e[4] <= I_AKIMBO) and (e[0], e[1]) not in reach:
                 errors.append(f"time {team} nao alcanca entidade {e[4]} em {e[0]},{e[1]}")
-    rot = lambda pts: sorted((t, RP - x, RP - y) for t, x, y in pts)
+    rot = lambda pts: sorted((t, RP - x, y) for t, x, y in pts)
     items = sorted((e[4], e[0], e[1]) for e in entities if I_CLIPS <= e[4] <= I_AKIMBO)
     if items != rot(items):
         errors.append("itens nao simetricos")
