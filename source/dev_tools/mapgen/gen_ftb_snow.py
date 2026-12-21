@@ -170,7 +170,7 @@ def build_geometry():
     # ---- caixas
     block(36, 22, 40, 26, 4, T["CRATE_L"])                   # canto da base
     block(40, 22, 42, 24, 2, T["CRATE_S"])                   # degrau para subir na caixa grande
-    block(66, 26, 68, 28, 2, T["CRATE_S"])                   # cobertura da bandeira
+    block(66, 26, 68, 28, 2, T["CRATE_S"])                   # cobertura no fundo da base
     block(38, 50, 40, 52, 2, T["CRATE_S"])                   # corredor lateral
     block(50, 62, 54, 66, 4, T["CRATE_L"])                   # cruz central (8x4 ao espelhar)
 
@@ -198,9 +198,11 @@ def item(etype, x, y):
 
 
 def build_entities():
-    # bandeiras (attr1 = angulo x10; attr2 = time). yaw 0 olha para -y, 180 para +y
-    ent(72, 22, 0, CTF_FLAG, 1800, TEAM_CLA)
-    ent(72, MY - 22, 0, CTF_FLAG, 0, TEAM_RVSF)
+    # bandeiras em cantos opostos na diagonal (attr1 = angulo x10; attr2 = time):
+    # CLA no canto sudoeste, RVSF no canto nordeste (rotacao de 180 graus, justo para os dois).
+    # A captura cruza o mapa na diagonal, contornando os blocos. yaw 0 olha para -y, 90 para +x.
+    ent(35, 18, 0, CTF_FLAG, 1350, TEAM_CLA)
+    ent(MX - 35, MY - 18, 0, CTF_FLAG, 3150, TEAM_RVSF)
 
     # 8 spawns por time na base, olhando para o centro
     for x, y in [(44, 19), (54, 21), (48, 28), (38, 30)]:
