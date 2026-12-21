@@ -340,7 +340,9 @@ TERRAIN_SLOPE = 3                # encosta: sobe 3 cubos por cubo
 TERRAIN_LATERAL = 1.5            # ao longo da encosta a altura varia no maximo 1.5 por cubo (sem dentes)
 STEEP_H = 14                     # barranco ingreme onde a encosta suave abriria uma visada nova
 STEEP_CLOSE = 8                  # [r8] raio (cubos) para unir trechos ingremes vizinhos
-TRENCH_LIP = 2                   # a encosta comeca 2 acima da borda da vala (parede de tabuas de 7)
+TRENCH_LIP = 5                   # a encosta comeca 5 acima da borda da vala (parede de tabuas de 10)
+EDGE_LIP = 5                     # a encosta comeca com um barranco da altura do jogador: sem "rampa" que
+#                                  parece subivel e esbarra numa parede invisivel
 
 
 STEEP_LOG = []
@@ -399,10 +401,10 @@ def open_terrain():
             fl = [S(cx, cy).floor for cx, cy in touch if S(cx, cy).type != SOLID and (cx, cy) not in terr]
             if min(fl) < 0:
                 return TRENCH_LIP           # a vala tem parede vertical de tabuas ate a borda da encosta
-            return max(fl)
+            return max(fl) + EDGE_LIP       # degrau visivel na beira: ninguem acha que da para subir
         if bs < 0:
-            bs = TRENCH_LIP - TERRAIN_SLOPE
-        return min(TERRAIN_TOP, bs + TERRAIN_SLOPE * dv)   # [r8] sem ruido por vertice (fazia dentes)
+            bs = TRENCH_LIP - EDGE_LIP
+        return min(TERRAIN_TOP, bs + EDGE_LIP + TERRAIN_SLOPE * dv)   # [r8] sem ruido por vertice (fazia dentes)
 
     def vdist(vx, vy):
         return min(dist[(vy - 1 + b) * SSIZE + vx - 1 + a] for a in (0, 1) for b in (0, 1))
