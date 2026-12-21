@@ -65,10 +65,9 @@ TEXTURES = [
     ("TILE_B",  "noctua/tiles/16tile11.jpg"),   # 4: azulejo azul (vestiario RVSF)
     ("TILE_G",  "noctua/tiles/16tile10.jpg"),   # 5: azulejo cinza (corredores de servico)
     ("PLASTER", "noctua/wall/plast01.jpg"),     # 6: parede lisa acima das faixas
-    ("GLASS",   "arcitool/Glasbausteine.jpg"),  # 7: tijolo de vidro no alto do salao
-    ("CEIL",    "toca/droppedceiling.jpg"),     # 8: forro dos ambientes cobertos
-    ("WOOD",    "makke/wood_01.jpg"),           # 9: bancos, arquibancada, espreguicadeiras
-    ("GRASS",   "arcitool/Wiese3.jpg"),         # 10: terra dos canteiros
+    ("CEIL",    "toca/droppedceiling.jpg"),     # 7: forro dos ambientes cobertos
+    ("WOOD",    "makke/wood_01.jpg"),           # 8: bancos, arquibancada, espreguicadeiras
+    ("GRASS",   "arcitool/Wiese3.jpg"),         # 9: terra dos canteiros
 ]
 T = {name: i for i, (name, _) in enumerate(TEXTURES)}
 
@@ -93,7 +92,7 @@ class Theme:
 
 
 THEMES = {
-    "hall":  Theme("hall", T["TILE_W"], T["TILE_W"], T["POOL"], T["GLASS"], HALLH, T["SKY"], 7),
+    "hall":  Theme("hall", T["TILE_W"], T["TILE_W"], T["POOL"], T["PLASTER"], HALLH, T["SKY"], 7),
     "red":   Theme("red", T["TILE_R"], T["TILE_R"], T["TILE_W"], T["PLASTER"], 11, T["CEIL"], 5),
     "blue":  Theme("blue", T["TILE_B"], T["TILE_B"], T["TILE_W"], T["PLASTER"], 11, T["CEIL"], 5),
     "serv":  Theme("serv", T["TILE_G"], T["TILE_G"], T["POOL"], T["PLASTER"], 9, T["CEIL"], 4),
@@ -258,11 +257,9 @@ def build_geometry():
     # arquibancada de 3 degraus encostada na parede do vestiario, de frente para a piscina
     for i, y in enumerate((84, 86, 88)):
         raise_(70, y, 86, y + 2, i + 1, T["TILE_W"], T["WOOD"])
-    # canteiros com palmeira (cobertura baixa) e espreguicadeiras na beira da piscina
+    # canteiros com palmeira (cobertura baixa)
     raise_(53, 82, 57, 86, 2, T["TILE_W"], T["GRASS"])
     raise_(74, 75, 78, 79, 2, T["TILE_W"], T["GRASS"])
-    for x in (58, 62, 66):
-        raise_(x, 75, x + 2, 79, 1, T["WOOD"])
 
     # ---------------- vestiario CLA (sul, vermelho); o RVSF e o mesmo girado (azul)
     # parede salao/vestiario y 90..93 com tres portas
@@ -294,9 +291,8 @@ def build_geometry():
 # ================================================================ entidades
 ents = []
 # (x inicial, x final, y, angulo): armarios a cada 2 cubos, de costas para a parede
-LOCKER_ROWS = [(43, 59, 94, LOCKER_N), (69, 85, 94, LOCKER_N),            # parede do salao
-               (30, 42, 104, LOCKER_S), (52, 70, 104, LOCKER_S), (80, 96, 104, LOCKER_S),
-               (38, 54, 117, LOCKER_S)]                                    # fundo, atras do banco
+LOCKER_ROWS = [(30, 42, 104, LOCKER_S), (52, 70, 104, LOCKER_S), (80, 96, 104, LOCKER_S),   # sala de spawn
+               (38, 54, 117, LOCKER_S)]                                    # sala da bandeira
 
 
 def ent(x, y, z, etype, a1=0, a2=0, a3=0, a4=0):
