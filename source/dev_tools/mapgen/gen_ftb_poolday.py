@@ -5,8 +5,8 @@ Gerador do mapa ftb_poolday (AssaultCube, formato .cgz versao 10).
 Clube de natacao azulejado e compacto, feito para CTF 8v8 de ritmo rapido: um salao a ceu
 aberto com a piscina grande no centro e uma piscina menor de cada lado, o vestiario vermelho do
 time CLA a oeste e o azul do RVSF a leste, cada um abrindo direto para o salao por duas portas
-e com a bandeira la dentro, atras de uma divisoria. Ao norte e ao sul ha uma sala de chuveiros
-ligada ao salao e ao vestiario mais proximo (rota de flanco).
+e com a bandeira la dentro, no fundo. Base, piscina, base: ao norte e ao sul corre um corredor
+lateral que liga um vestiario ao outro e tem duas passagens para o salao (rota de flanco).
 O mapa tem simetria de rotacao de 180 graus: os dois times tem exatamente o mesmo caminho.
 Usa apenas texturas, modelos e sons nativos do jogo.
 
@@ -256,15 +256,14 @@ def build_geometry():
     area(20, 48, 33, 80, "red")
     door(33, 50, 36, 55, "red")                   # duas portas para o salao
     door(33, 73, 36, 78, "red")
-    raise_(27, 60, 29, 68, 3, T["TILE_W"])         # mureta diante da bandeira: cobre sem fechar a base
 
-    # ---------------- sala de chuveiros ao sul, ligada ao salao e ao vestiario
-    area(24, 87, 78, 96, "serv")
-    door(52, 84, 57, 87, "serv")
+    # ---------------- corredores laterais: um ao sul e o gemeo girado ao norte. Cada um vai
+    # de uma base a outra pela lateral do salao, com duas passagens para o salao.
+    area(24, 87, 104, 94, "serv")
+    door(24, 80, 30, 87, "serv")                  # vestiario CLA -> corredor sul
+    door(98, 80, 104, 87, "serv")                 # corredor sul -> vestiario RVSF
+    door(52, 84, 57, 87, "serv")                  # passagens para o salao
     door(71, 84, 76, 87, "serv")
-    door(24, 80, 30, 87, "serv")                  # passagem do vestiario para os chuveiros
-    for x in (40, 44, 48):                        # boxes de chuveiro na parede do fundo
-        raise_(x, 91, x + 1, 96, 7, T["TILE_W"])
 
     finish_walls()
 
@@ -301,8 +300,7 @@ def light(x, y, radius, r, g=0, b=0):
 
 
 def build_entities():
-    # bandeira dentro de cada vestiario, no fundo, protegida por uma divisoria:
-    # para capturar e preciso entrar na base inimiga e contornar a divisoria.
+    # bandeira dentro de cada vestiario, no fundo: para capturar e preciso entrar na base inimiga.
     # attr1 = angulo x10; yaw 90 olha para +x, 270 para -x.
     ent(23, 64, 0, CTF_FLAG, 900, TEAM_CLA)
     ent(RP - 23, RP - 64, 0, CTF_FLAG, 2700, TEAM_RVSF)
@@ -320,15 +318,15 @@ def build_entities():
     # Itens (nao existem armas no chao no AssaultCube: a arma primaria e escolhida no spawn)
     item(I_AMMO, 31, 53)          # vestiario
     item(I_HEALTH, 31, 75)
-    item(I_HELMET, 23, 70)        # atras da divisoria, perto da bandeira
+    item(I_HELMET, 23, 70)        # perto da bandeira
     item(I_HEALTH, 40, 82)        # salao
     item(I_AMMO, 76, 80)
     item(I_GRENADE, 56, 81)
-    item(I_CLIPS, 30, 92)         # chuveiros
+    item(I_CLIPS, 30, 92)         # corredor lateral
     item(I_AKIMBO, 64, 92)
     item(I_ARMOUR, 64, 64)        # colete unico no fundo da piscina (centro exato do mapa)
 
-    # luzes: salao claro + luz azulada das piscinas; vestiario e chuveiros
+    # luzes: salao claro + luz azulada das piscinas; vestiario e corredores
     for y in (48, 58):
         for x in range(40, 92, 12):
             light(x, y, 22, 70)
@@ -337,7 +335,7 @@ def build_entities():
     light(84, 78, 10, 40, 110, 140)
     for y in (52, 64, 76):
         light(26, y, 16, 80, 72, 68)
-    for x in (30, 46, 62):
+    for x in (30, 46, 62, 78, 94):               # corredor lateral inteiro
         light(x, 91, 16, 60)
 
     # decoracao (modelos nativos)
@@ -346,7 +344,7 @@ def build_entities():
             mapmodel(M["LOCKER"], x, y, LOCKER_W)
     for y in (52, 64, 76):                        # luminarias no forro
         mapmodel(M["LAMP"], 26, y, 90, 9.4)
-    for x in (34, 50, 66):
+    for x in (34, 50, 66, 82, 98):
         mapmodel(M["LAMP"], x, 91, 0, 7.4)
     mapmodel(M["PALM"], 64, 78)                   # palmeira no canteiro
 
