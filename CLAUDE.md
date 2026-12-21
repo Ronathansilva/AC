@@ -60,7 +60,9 @@ Alterar `guns[]` muda o protocolo de jogo: cliente e servidor precisam ser recom
 
 - Formato: `gzip(header 980 bytes | entidades 16 bytes cada | células sqr em RLE)`, versão 10. Leitura e escrita em `source/src/worldio.cpp` (`load_world`, `save_world`, `rlencodecubes`); structs em `world.h` (`header`, `sqr`) e `entity.h` (`persistent_entity`, tipos de entidade). O `attr1` de spawn, bandeira e itens é gravado ×10 (`entscale` em `server.h`).
 - O `.cfg` de mapa só aceita `loadsky`, `fog`, `fogcolour`, `shadowyaw`, `watercolour`, `texture*`, `mapmodel*` e `mapsound*` (`config/scontext.cfg`); o título fica no cabeçalho do `.cgz`.
-- Gerador de exemplo: `source/dev_tools/mapgen/gen_ftb_snow.py`, que gera `packages/maps/ftb_snow.{cgz,cfg}`, só com a biblioteca padrão. `--check` revalida o arquivo existente.
+- Geradores em `source/dev_tools/mapgen/` (só biblioteca padrão; `--check` revalida o arquivo existente): `gen_ftb_snow.py` → `packages/maps/ftb_snow.{cgz,cfg}` e `gen_ftb_poolday.py` → `packages/maps/ftb_poolday.{cgz,cfg}`.
+- Água: um único nível por mapa (`waterlevel` no cabeçalho, ×10 na versão 10); piscina = chão abaixo dele. A cor da água também fica no cabeçalho (`watercolor`), porque `watercolour` no `.cfg` só vale no modo edição.
+- Mapas novos precisam de exceção no `.gitignore` (`packages/maps/*.cgz` e `*.cfg` são ignorados).
 - Não existem armas no chão: a arma primária é escolhida no spawn; os mapas só têm itens (`I_AMMO`, `I_CLIPS`, `I_GRENADE`, `I_HEALTH`, `I_HELMET`, `I_ARMOUR`, `I_AKIMBO`).
 
 ## Build
