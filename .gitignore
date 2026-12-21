@@ -16,8 +16,14 @@ config/entropy.dat
 config/servervita*
 packages/maps/*.cfg
 !packages/maps/new_content.cfg
+!packages/maps/ftb_snow.cfg
+!packages/maps/ftb_poolday.cfg
+!packages/maps/ftb_warzone.cfg
 packages/maps/*.cgz
 !packages/maps/new_content.cgz
+!packages/maps/ftb_snow.cgz
+!packages/maps/ftb_poolday.cgz
+!packages/maps/ftb_warzone.cgz
 !packages/maps/dev_*.cgz
 packages/misc/checksums_md5.txt
 source/codeblocks/AssaultCube.layout
