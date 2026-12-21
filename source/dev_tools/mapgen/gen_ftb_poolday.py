@@ -54,7 +54,7 @@ Y0, Y1 = 28, 100
 R = 127                          # rotacao de 180 graus: celula (x,y) -> (127-x, 127-y)
 RP = 128                         #                       ponto (entidade) -> (128-x, 128-y)
 WATER = -1                       # nivel da agua (o chao das piscinas fica abaixo dele)
-HALLH = 16                       # altura do salao (ceu aberto)
+HALLH = 10                       # altura do salao: paredes baixas e ceu aberto acima
 
 # ---------------------------------------------------------------- texturas nativas (ordem = slots do .cfg)
 TEXTURES = [
@@ -92,10 +92,10 @@ class Theme:
 
 
 THEMES = {
-    "hall":  Theme("hall", T["TILE_W"], T["TILE_W"], T["POOL"], T["PLASTER"], HALLH, T["SKY"], 7),
-    "red":   Theme("red", T["TILE_R"], T["TILE_R"], T["TILE_W"], T["PLASTER"], 11, T["CEIL"], 5),
-    "blue":  Theme("blue", T["TILE_B"], T["TILE_B"], T["TILE_W"], T["PLASTER"], 11, T["CEIL"], 5),
-    "serv":  Theme("serv", T["TILE_G"], T["TILE_G"], T["POOL"], T["PLASTER"], 9, T["CEIL"], 4),
+    "hall":  Theme("hall", T["TILE_W"], T["TILE_W"], T["POOL"], T["TILE_W"], HALLH, T["SKY"], 7),
+    "red":   Theme("red", T["TILE_R"], T["TILE_R"], T["TILE_W"], T["TILE_W"], 11, T["CEIL"], 5),
+    "blue":  Theme("blue", T["TILE_B"], T["TILE_B"], T["TILE_W"], T["TILE_W"], 11, T["CEIL"], 5),
+    "serv":  Theme("serv", T["TILE_W"], T["TILE_W"], T["POOL"], T["TILE_W"], 9, T["CEIL"], 4),
 }
 OTHER_SIDE = {"red": "blue", "blue": "red"}   # o vestiario do outro lado do mapa troca de cor
 
@@ -251,6 +251,7 @@ def build_geometry():
     # cobertura baixa: mureta azulejada e canteiro com palmeira
     raise_(42, 77, 50, 78, 3, T["TILE_W"])
     raise_(62, 76, 66, 80, 2, T["TILE_W"], T["GRASS"])
+    raise_(42, 59, 44, 69, 4, T["TILE_W"])         # meia-parede azulejada entre a base e a piscina
 
     # ---------------- vestiario CLA (oeste, vermelho); o RVSF e o mesmo girado (leste, azul)
     area(20, 48, 33, 80, "red")
@@ -329,7 +330,7 @@ def build_entities():
     # luzes: salao claro + luz azulada das piscinas; vestiario e corredores
     for y in (48, 58):
         for x in range(40, 92, 12):
-            light(x, y, 22, 70)
+            light(x, y, 22, 90)
     light(58, 60, 16, 40, 110, 140)
     light(70, 68, 16, 40, 110, 140)
     light(84, 78, 10, 40, 110, 140)
@@ -389,8 +390,8 @@ def rlencode(cells_):
 
 def write_cgz(path):
     texlists = bytes(range(256)) * 3
-    ambient = (84 << 16) | (88 << 8) | 94          # luz ambiente clara (0xRRGGBB)
-    watercolor = bytes((40, 190, 220, 150))           # agua azul-piscina (r, g, b, alfa)
+    ambient = (118 << 16) | (124 << 8) | 130         # luz ambiente clara (0xRRGGBB)
+    watercolor = bytes((60, 215, 240, 140))           # agua azul-piscina (r, g, b, alfa)
     hdr = struct.pack(HEADER_FMT, b"ACMP", MAPVERSION, HEADERSIZE, SFACTOR, len(ents),
                       MAPTITLE.encode("ascii").ljust(128, b"\0"), texlists,
                       WATER * WATERLEVELSCALING, watercolor, 1, ambient, 0, 0, bytes(40))
