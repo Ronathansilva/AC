@@ -2,10 +2,10 @@
 """
 Gerador do mapa ftb_snow (AssaultCube, formato .cgz versao 10).
 
-Homenagem ao clan Furia Tatica Brasil (FTB). Arena de neve aberta e simetrica,
-no estilo fy_snow, feita para CTF 8v8. Usa apenas texturas nativas do jogo; a sigla
-FTB e esculpida em pixel-art nos proprios cubos do chao: em relevo no centro e
-rebaixada atras de cada bandeira.
+Mapa do clan Furia Tatica Brasil (FTB): arena de neve aberta e simetrica no estilo
+dos mapas fy_ (quatro grandes blocos octogonais em volta de uma cruz central, muretas
+de cobertura, plataformas laterais e fileiras de itens nos spawns), feita para CTF 8v8.
+Usa apenas texturas e sons nativos do jogo.
 
 Gera, a partir da raiz do repositorio:
   packages/maps/ftb_snow.cgz   geometria + entidades (gzip)
@@ -58,44 +58,26 @@ ENT_FMT = "<4hB3BhbB"
 assert HEADERSIZE == 980 and struct.calcsize(ENT_FMT) == 16
 
 # ---------------------------------------------------------------- dimensoes
-SFACTOR = 7                      # 128 x 128 cubos
+SFACTOR = 7                      # grade de 128 x 128 cubos
 SSIZE = 1 << SFACTOR
-X0, X1 = 24, 120                 # area jogavel em x: [24, 120) -> 96 cubos
+X0, X1 = 32, 112                 # area jogavel em x: [32, 112) -> 80 cubos
 Y0, Y1 = 16, 112                 # area jogavel em y: [16, 112) -> 96 cubos
-MX, MY = X0 + X1, Y0 + Y1        # espelho de celula: x -> MX-1-x ; de ponto (entidade): x -> MX-x
-SKYH = 16                        # altura do ceu e dos muros externos (cubos; jogador ~4.5)
+MX, MY = 144, 128                # espelho de celula: x -> MX-1-x ; de ponto (entidade): x -> MX-x
+SKYH = 16                        # altura do ceu, dos muros externos e dos blocos (jogador ~4.5)
 
 # ---------------------------------------------------------------- texturas nativas (ordem = slots do .cfg)
 TEXTURES = [
     ("SKY",     "toca/snow1.jpg"),                           # 0: slot reservado ao ceu
     ("LIQUID",  "toca/ice1.jpg"),                            # 1: slot reservado a agua (nao usada)
     ("SNOW",    "makke/snow.jpg"),                           # 2: chao de neve
-    ("PACKED",  "toca/snow1.jpg"),                           # 3: neve batida no patio central
-    ("ROCK",    "noctua/stone/stone07.jpg"),                 # 4: muros externos
-    ("BRICK",   "noctua/wall/brick02.jpg"),                  # 5: pilares e muretas
-    ("CRATE_L", "craig_fortune/crates/light_weathered.jpg"), # 6: caixa grande (128px = 4 cubos)
-    ("CRATE_S", "zastrow/2wood_crate_02.jpg"),               # 7: caixa pequena (64px = 2 cubos)
-    ("LETTER",  "toca/ice1.jpg"),                            # 8: gelo escuro das letras FTB (contraste)
+    ("PACKED",  "toca/snow1.jpg"),                           # 3: neve pisada na cruz central
+    ("WALL",    "toca/greybricks.jpg"),                      # 4: muros externos
+    ("BLOCK",   "noctua/wall/brick02.jpg"),                  # 5: blocos octogonais
+    ("FROST",   "toca/frozenground2.jpg"),                   # 6: muretas e plataformas com neve
+    ("CRATE_L", "craig_fortune/crates/light_weathered.jpg"), # 7: caixa grande (128px = 4 cubos)
+    ("CRATE_S", "zastrow/2wood_crate_02.jpg"),               # 8: caixa pequena (64px = 2 cubos)
 ]
 T = {name: i for i, (name, _) in enumerate(TEXTURES)}
-
-# ---------------------------------------------------------------- pixel-art 5x7
-FONT = {
-    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
-    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
-    "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
-}
-
-
-def text_pixels(text):
-    """Lista de (coluna, linha) acesas, letras de 5 colunas separadas por 1 coluna."""
-    px = []
-    for i, ch in enumerate(text):
-        for r, row in enumerate(FONT[ch]):
-            for c, v in enumerate(row):
-                if v == "#":
-                    px.append((i * 6 + c, r))
-    return px
 
 
 # ================================================================ geometria
@@ -104,7 +86,7 @@ class Sqr:
 
     def __init__(self):
         self.type, self.floor, self.ceil = SOLID, 0, SKYH
-        self.wtex = self.utex = T["ROCK"]
+        self.wtex = self.utex = T["WALL"]
         self.ftex, self.ctex = T["SNOW"], T["SKY"]
         self.vdelta = self.tag = 0
 
@@ -146,68 +128,51 @@ def space(x0, y0, x1, y1, floor=0, ftex=None, wtex=None, sym=True):
             s.wtex = s.utex = wtex
 
 
-def solid(x0, y0, x1, y1, wtex, sym=True):
-    for s in cells(x0, y0, x1, y1, sym):
-        s.type = SOLID
-        s.wtex = s.utex = wtex
-
-
 def block(x0, y0, x1, y1, height, tex, toptex=None):
-    """Bloco elevado (caixa/mureta): celula SPACE com chao alto; as faces laterais usam wtex."""
+    """Bloco elevado (caixa, mureta, plataforma): celula SPACE com chao alto; as faces usam wtex."""
     space(x0, y0, x1, y1, floor=height, ftex=tex if toptex is None else toptex, wtex=tex)
 
 
-def carve_text(text, ox, oy, right, down, scale, floor):
-    """Esculpe o texto no chao. (ox,oy) = celula do canto superior esquerdo da 1a letra;
-    right/down = direcoes (dx,dy) de leitura. Cria tambem a copia girada 180 graus,
-    voltada para o time adversario (o mapa fica simetrico por rotacao)."""
-    for c, r in text_pixels(text):
-        for i in range(scale):
-            for j in range(scale):
-                x = ox + (c * scale + i) * right[0] + (r * scale + j) * down[0]
-                y = oy + (c * scale + i) * right[1] + (r * scale + j) * down[1]
-                for cx, cy in ((x, y), (MX - 1 - x, MY - 1 - y)):
-                    s = S(cx, cy)
-                    assert s.type == SPACE and s.floor == 0, f"letra sobre obstaculo em {cx},{cy}"
-                    s.floor, s.ftex, s.wtex, s.utex = floor, T["LETTER"], T["LETTER"], T["LETTER"]
+def octagon(x0, y0, x1, y1, chamfer, tex):
+    """Bloco solido octogonal: retangulo com os 4 cantos chanfrados a 45 graus.
+    Na diagonal ficam cubos CORNER, cada um com dois vizinhos solidos (lado de dentro),
+    que e o que o renderizador e a fisica esperam (worldrender.cpp, physics.cpp)."""
+    for x0_, y0_, x1_, y1_ in mirror_rects(x0, y0, x1, y1):
+        for y in range(y0_, y1_):
+            for x in range(x0_, x1_):
+                d = min(x - x0_, x1_ - 1 - x) + min(y - y0_, y1_ - 1 - y)
+                s = S(x, y)
+                if d < chamfer - 1:
+                    continue
+                s.wtex = s.utex = tex
+                s.type = SOLID if d > chamfer - 1 else CORNER
 
 
 def build_geometry():
-    # arena aberta: chao de neve, ceu a 16 cubos, muros externos de rocha
-    space(X0, Y0, X1, Y1, ftex=T["SNOW"], wtex=T["ROCK"], sym=False)
-    for y in range(48, 80):                              # patio central de neve batida
-        for x in range(48, 96):
-            S(x, y).ftex = T["PACKED"]
+    # arena aberta: chao de neve, ceu a 16 cubos, muro externo de pedra
+    space(X0, Y0, X1, Y1, ftex=T["SNOW"], wtex=T["WALL"], sym=False)
+    space(68, Y0, 76, Y1, ftex=T["PACKED"], sym=False)      # cruz central de neve pisada
+    space(X0, 60, X1, 68, ftex=T["PACKED"], sym=False)
 
-    # Tudo abaixo e descrito no quadrante CLA-oeste e espelhado em x e em y.
-    # ---- base (y 16..38)
-    block(64, 28, 66, 30, 2, T["CRATE_S"])               # ninho da bandeira
-    block(60, 30, 62, 32, 2, T["CRATE_S"])
-    block(28, 20, 32, 24, 4, T["CRATE_L"])               # caixas grandes nos cantos da base
-    block(28, 24, 30, 26, 2, T["CRATE_S"])               # degrau para subir na caixa grande
-    block(44, 18, 48, 22, 4, T["CRATE_L"])
-    block(46, 22, 48, 24, 2, T["CRATE_S"])
-    solid(36, 30, 38, 32, T["BRICK"])                    # pilar
-    block(24, 38, 44, 39, 3, T["BRICK"], T["SNOW"])      # mureta da base com passagens
-    block(52, 38, 60, 39, 3, T["BRICK"], T["SNOW"])
+    # Tudo abaixo e descrito no quadrante sudoeste (lado CLA) e espelhado em x e em y.
+    # ---- quatro grandes blocos octogonais em volta da cruz central (corredores de 8 cubos)
+    octagon(42, 36, 68, 60, 6, T["BLOCK"])
 
-    # ---- meio (y 39..63)
-    solid(24, 56, 32, 64, T["ROCK"])                     # bloco lateral -> corredores laterais
-    solid(36, 46, 38, 48, T["BRICK"])                    # pilares
-    solid(52, 42, 54, 44, T["BRICK"])
-    block(44, 52, 48, 56, 4, T["CRATE_L"])               # caixa grande com caixa pequena em cima
-    block(44, 52, 46, 54, 6, T["CRATE_S"])
-    block(32, 40, 34, 42, 2, T["CRATE_S"])
-    block(40, 60, 44, 64, 4, T["CRATE_L"])               # caixa sobre o eixo central (8x4 apos espelhar)
-    solid(70, 63, 72, 64, T["BRICK"])                    # pilar central 4x2
+    # ---- muretas de cobertura saindo dos blocos em direcao as bases
+    block(60, 28, 62, 36, 3, T["FROST"])
+    block(42, 32, 50, 34, 3, T["FROST"])
 
-    # ---- FTB em pixel-art (texto de 17x7 pixels)
-    # Centro, em relevo (+1 cubo, da para andar por cima), pixel de 2x2 cubos.
-    # Quem vem do lado CLA olha para +y: a direita da tela e -x e o "alto" das letras fica em +y.
-    carve_text("FTB", 88, 61, (-1, 0), (0, -1), 2, +1)   # ocupa x 55..88, y 48..61
-    # Atras de cada bandeira, rebaixado (-1 cubo), pixel de 1 cubo, legivel por quem
-    # defende a bandeira olhando para o muro do fundo (-y: direita da tela = +x).
-    carve_text("FTB", 64, 16, (1, 0), (0, 1), 1, -1)     # ocupa x 64..80, y 16..22
+    # ---- plataformas junto aos muros laterais, com escada nas duas pontas
+    block(X0, 44, X0 + 4, 64, 4, T["FROST"])
+    for i in range(4):                                       # degraus de 1 cubo (sobe andando)
+        block(X0, 40 + i, X0 + 4, 41 + i, i + 1, T["FROST"])
+
+    # ---- caixas
+    block(36, 22, 40, 26, 4, T["CRATE_L"])                   # canto da base
+    block(40, 22, 42, 24, 2, T["CRATE_S"])                   # degrau para subir na caixa grande
+    block(66, 26, 68, 28, 2, T["CRATE_S"])                   # cobertura da bandeira
+    block(38, 50, 40, 52, 2, T["CRATE_S"])                   # corredor lateral
+    block(50, 62, 54, 66, 4, T["CRATE_L"])                   # cruz central (8x4 ao espelhar)
 
 
 # ================================================================ entidades
@@ -234,35 +199,34 @@ def item(etype, x, y):
 
 def build_entities():
     # bandeiras (attr1 = angulo x10; attr2 = time). yaw 0 olha para -y, 180 para +y
-    ent(72, 24, 0, CTF_FLAG, 1800, TEAM_CLA)
-    ent(72, MY - 24, 0, CTF_FLAG, 0, TEAM_RVSF)
+    ent(72, 22, 0, CTF_FLAG, 1800, TEAM_CLA)
+    ent(72, MY - 22, 0, CTF_FLAG, 0, TEAM_RVSF)
 
     # 8 spawns por time na base, olhando para o centro
-    for x, y in [(30, 18), (40, 26), (54, 22), (42, 34)]:
+    for x, y in [(44, 19), (54, 21), (48, 28), (38, 30)]:
         for px in (x, MX - x):
             ent(px, y, 0, PLAYERSTART, 1800, TEAM_CLA)
             ent(px, MY - y, 0, PLAYERSTART, 0, TEAM_RVSF)
 
     # spawns FFA para os modos sem time (DM, LSS, OSOK...)
-    for x, y in [(40, 50), (58, 44), (72, 40), (34, 66)]:
+    for x, y in [(38, 56), (72, 42), (56, 64), (38, 36)]:
         for px, py in mirrored_points(x, y):
             ent(px, py, 0, PLAYERSTART, 1800 if py < MY / 2 else 0, TEAM_FFA)
 
     # Itens. O AssaultCube nao tem armas no chao: a arma primaria (sniper, AR, SMG,
-    # shotgun, carabina) e escolhida no spawn. O mapa oferece municao (I_AMMO recarrega
-    # a arma primaria), pentes de pistola, granadas, vida, capacete, colete e akimbo.
-    item(I_AMMO, 34, 26)          # bases
-    item(I_CLIPS, 60, 20)
-    item(I_GRENADE, 50, 28)
-    item(I_HEALTH, 40, 20)
-    item(I_HELMET, 64, 34)
-    item(I_AMMO, 36, 52)          # meio
-    item(I_GRENADE, 60, 46)
-    item(I_HEALTH, 50, 58)
-    item(I_HEALTH, 34, 44)
-    item(I_AKIMBO, 52, 64)
-    item(I_ARMOUR, 66, 64)        # colete no centro, um de cada lado do pilar central
-    item(I_AMMO, 60, 64)
+    # shotgun, carabina) e escolhida no spawn. Como as fileiras de armas do fy_snow,
+    # cada base tem fileiras de itens: municao (recarrega a arma primaria), granadas,
+    # capacete, vida e pentes de pistola.
+    for etype, x in [(I_AMMO, 46), (I_AMMO, 50), (I_GRENADE, 54), (I_HELMET, 58)]:
+        item(etype, x, 31)
+    for etype, x in [(I_HEALTH, 50), (I_CLIPS, 56)]:
+        item(etype, x, 25)
+    item(I_GRENADE, 38, 40)       # corredores laterais
+    item(I_HEALTH, 38, 58)
+    item(I_AKIMBO, 39, 64)
+    item(I_HEALTH, 72, 48)        # cruz central
+    item(I_AMMO, 62, 64)
+    item(I_ARMOUR, 72, 64)        # colete no centro exato (unico)
 
     # luzes: grade regular, raio 24 -> mapa bem claro
     for y in range(Y0 + 8, Y1, 16):
@@ -324,7 +288,7 @@ def write_cfg(path):
     lines = [
         "// ftb_snow.cfg",
         f"// {MAPTITLE}",
-        "// Homenagem ao clan Furia Tatica Brasil (FTB). Gerado por source/dev_tools/mapgen/gen_ftb_snow.py",
+        "// Mapa do clan Furia Tatica Brasil (FTB). Gerado por source/dev_tools/mapgen/gen_ftb_snow.py",
         "// O titulo exibido no jogo fica no cabecalho do .cgz: a config de mapa so aceita os comandos",
         "// loadsky, fog, fogcolour, shadowyaw, watercolour, texture*, mapmodel* e mapsound* (config/scontext.cfg).",
         "// Apenas texturas e sons nativos do AssaultCube.",
@@ -441,8 +405,8 @@ def read_and_validate(path, nslots):
             continue
         if ty in (PLAYERSTART, CTF_FLAG) or I_CLIPS <= ty <= I_AKIMBO:
             c = G(x, y)
-            if c[0] == SOLID or c[1] != 0:
-                errors.append(f"entidade {ty} em {x},{y} dentro de solido/caixa/letra")
+            if c[0] in (SOLID, CORNER) or c[1] != 0:
+                errors.append(f"entidade {ty} em {x},{y} dentro de bloco/caixa")
         if ty == PLAYERSTART:
             spawns[a2] += 1
         if ty == CTF_FLAG:
@@ -457,15 +421,22 @@ def read_and_validate(path, nslots):
         errors.append("precisa de exatamente uma bandeira CLA e uma RVSF")
     elif math.dist(flagpos[0], flagpos[1]) < 24:
         errors.append("bandeiras muito proximas (MINFLAGDISTANCE 24)")
-    # simetria: tudo simetrico por rotacao de 180 graus; fora das letras FTB, tambem por espelho
+    # simetria de espelho em x e em y (tipo, chao e teto de cada celula)
     for y in range(Y0, Y1):
         for x in range(X0, X1):
-            a = G(x, y)
-            if a[:3] != G(MX - 1 - x, MY - 1 - y)[:3]:
-                errors.append(f"geometria sem simetria de rotacao em {x},{y}")
-            letter = T["LETTER"] in (a[4], G(MX - 1 - x, y)[4], G(x, MY - 1 - y)[4])
-            if not letter and (a[:3] != G(MX - 1 - x, y)[:3] or a[:3] != G(x, MY - 1 - y)[:3]):
-                errors.append(f"geometria sem simetria de espelho em {x},{y}")
+            a = G(x, y)[:3]
+            if a != G(MX - 1 - x, y)[:3] or a != G(x, MY - 1 - y)[:3]:
+                errors.append(f"geometria assimetrica em {x},{y}")
+    # cubos CORNER precisam de exatamente dois vizinhos solidos em L
+    corners = 0
+    for y in range(1, ssize - 1):
+        for x in range(1, ssize - 1):
+            if G(x, y)[0] == CORNER:
+                corners += 1
+                l, r, u, d = (G(x - 1, y)[0] == SOLID, G(x + 1, y)[0] == SOLID,
+                              G(x, y - 1)[0] == SOLID, G(x, y + 1)[0] == SOLID)
+                if not ((l != r) and (u != d)):
+                    errors.append(f"CORNER mal apoiado em {x},{y}")
     items = sorted((e[4], e[0], e[1]) for e in entities if I_CLIPS <= e[4] <= I_AKIMBO)
     if items != sorted((t, MX - x, y) for t, x, y in items) or items != sorted((t, x, MY - y) for t, x, y in items):
         errors.append("itens nao simetricos")
@@ -473,13 +444,12 @@ def read_and_validate(path, nslots):
     rvsf = sorted((e[0], MY - e[1]) for e in entities if e[4] == PLAYERSTART and e[5] == TEAM_RVSF)
     if cla != rvsf:
         errors.append("spawns CLA/RVSF nao simetricos")
-    letters = sum(1 for c in grid if c[0] != SOLID and c[4] == T["LETTER"])
     names = {LIGHT: "luzes", PLAYERSTART: "spawns", I_CLIPS: "pentes", I_AMMO: "municao", I_GRENADE: "granadas",
              I_HEALTH: "vida", I_HELMET: "capacete", I_ARMOUR: "colete", I_AKIMBO: "akimbo", CTF_FLAG: "bandeiras"}
     stats = Counter(e[4] for e in entities)
     print(f"{os.path.relpath(path, ROOT)}: \"{title.rstrip(bytes(1)).decode()}\"")
     print(f"  versao {version}, {ssize}x{ssize} cubos, {numents} entidades, ambiente 0x{ambient:06X}, "
-          f"{len(raw)} bytes descompactados, {letters} cubos de letra FTB")
+          f"{len(raw)} bytes descompactados, {corners} cubos de canto chanfrado")
     print("  " + ", ".join(f"{names.get(k, k)}={v}" for k, v in sorted(stats.items())))
     print(f"  spawns CLA={spawns[TEAM_CLA]} RVSF={spawns[TEAM_RVSF]} FFA={spawns[TEAM_FFA]}; bandeiras {flagpos}")
     return errors
