@@ -2,11 +2,11 @@
 """
 Gerador do mapa ftb_poolday (AssaultCube, formato .cgz versao 10).
 
-Clube de natacao azulejado, feito para CTF 8v8: um salao de piscina a ceu aberto no meio
-(piscina central com escada, dois trampolins elevados, duas hidromassagens, galerias cobertas
-com pilares e divisorias), o vestiario vermelho do time CLA ao sul e o vestiario azul do
-time RVSF ao norte. Cada vestiario tem uma sala de armarios na frente (spawns), uma sala de
-chuveiros nos fundos (bandeira) e um corredor de servico que liga os fundos ao salao.
+Clube de natacao azulejado e compacto, feito para CTF 8v8 de ritmo rapido: um salao a ceu
+aberto com a piscina grande no centro e uma piscina menor de cada lado, o vestiario vermelho do
+time CLA a oeste e o azul do RVSF a leste, cada um abrindo direto para o salao por duas portas
+e com a bandeira la dentro, atras de uma divisoria. Ao norte e ao sul ha uma sala de chuveiros
+ligada ao salao e ao vestiario mais proximo (rota de flanco).
 O mapa tem simetria de rotacao de 180 graus: os dois times tem exatamente o mesmo caminho.
 Usa apenas texturas, modelos e sons nativos do jogo.
 
@@ -50,11 +50,11 @@ PLAYERHEIGHT = 5                 # espaco livre minimo para o jogador (olhos a 4
 SFACTOR = 7                      # grade de 128 x 128 cubos
 SSIZE = 1 << SFACTOR
 X0, X1 = 18, 110                 # area util (o resto e solido)
-Y0, Y1 = 8, 120
+Y0, Y1 = 28, 100
 R = 127                          # rotacao de 180 graus: celula (x,y) -> (127-x, 127-y)
 RP = 128                         #                       ponto (entidade) -> (128-x, 128-y)
 WATER = -1                       # nivel da agua (o chao das piscinas fica abaixo dele)
-HALLH = 18                       # altura do salao (ceu aberto)
+HALLH = 16                       # altura do salao (ceu aberto)
 
 # ---------------------------------------------------------------- texturas nativas (ordem = slots do .cfg)
 TEXTURES = [
@@ -78,7 +78,7 @@ MAPMODELS = [  # (rad, h, zoff, snap, caminho) como em config/default_map_settin
 ]
 M = {m[0]: i for i, m in enumerate(MAPMODELS)}
 SOUNDS = ["ambience/water.ogg"]
-LOCKER_N, LOCKER_S = 0, 180      # angulo do armario encostado na parede norte / sul da sala
+LOCKER_W = 270                   # angulo do armario encostado numa parede a oeste (porta para +x)
 
 
 # ---------------------------------------------------------------- temas dos ambientes
@@ -217,7 +217,9 @@ def finish_walls():
             if th:
                 s.wtex = th.lower
             if (len(opens) == 1 and th and nb.floor == 0 and nb.ceil >= th.band + 2
-                    and S(x - dx, y - dy).type == SOLID):
+                    and S(x - dx, y - dy).type == SOLID
+                    and (not (0 < x - 2 * dx < SSIZE - 1 and 0 < y - 2 * dy < SSIZE - 1)
+                         or S(x - 2 * dx, y - 2 * dy).type == SOLID)):
                 grooves.append((x, y, th))
     for x, y, th in grooves:
         s = S(x, y)
@@ -235,62 +237,42 @@ def finish_walls():
 
 
 def build_geometry():
-    # ---------------- salao da piscina (ceu aberto), x 32..96, y 38..90
-    area(32, 38, 96, 90, "hall")
-    # galerias cobertas dos dois lados (forro a 10), com pilares na borda
-    area(32, 38, 38, 90, "hall", ceil=10, ctex=T["CEIL"], utex=T["PLASTER"])
-    for y in (44, 56, 68, 80):
-        pillar(38, y, 40, y + 2)
-
-    # piscina central 24 x 16, 6 de profundidade; escada nos cantos sudoeste e nordeste
+    # Tudo e descrito na metade sul/oeste (lado CLA); rects() cria a copia girada (lado RVSF).
+    # ---------------- salao da piscina (ceu aberto), x 36..92, y 44..84
+    area(36, 44, 92, 84, "hall")
+    # piscina grande 24 x 16 no centro, 6 de profundidade, escada em dois cantos
     sink(52, 56, 76, 72, -6)
     for i in range(5):
         sink(52 + i, 67, 53 + i, 72, -1 - i)
-    # torre de salto na borda oeste da piscina (4 cubos), com escada de 1 cubo por degrau
-    for i in range(4):
-        raise_(42 + i, 61, 43 + i, 67, i + 1, T["TILE_W"])
-    raise_(46, 61, 52, 67, 4, T["TILE_W"])
-    # hidromassagem em degraus de 1 cubo: borda a -1, banco a -2, fundo a -3
-    sink(41, 74, 49, 82, -1)
-    sink(42, 75, 48, 81, -2)
-    sink(43, 76, 47, 80, -3)
-    # arquibancada de 3 degraus encostada na parede do vestiario, de frente para a piscina
-    for i, y in enumerate((84, 86, 88)):
-        raise_(70, y, 86, y + 2, i + 1, T["TILE_W"], T["WOOD"])
-    # canteiros com palmeira (cobertura baixa)
-    raise_(53, 82, 57, 86, 2, T["TILE_W"], T["GRASS"])
-    raise_(74, 75, 78, 79, 2, T["TILE_W"], T["GRASS"])
+    # piscina menor em degraus de 1 cubo (borda -1, banco -2, fundo -3)
+    sink(80, 74, 88, 82, -1)
+    sink(81, 75, 87, 81, -2)
+    sink(82, 76, 86, 80, -3)
+    # cobertura baixa: mureta azulejada e canteiro com palmeira
+    raise_(42, 77, 50, 78, 3, T["TILE_W"])
+    raise_(62, 76, 66, 80, 2, T["TILE_W"], T["GRASS"])
 
-    # ---------------- vestiario CLA (sul, vermelho); o RVSF e o mesmo girado (azul)
-    # parede salao/vestiario y 90..93 com tres portas
-    door(36, 90, 41, 93, "red")
-    door(61, 90, 67, 93, "red")
-    door(87, 90, 92, 93, "red")
-    # sala dos armarios (spawns): fileira de armarios na parede do fundo (modelos)
-    area(28, 93, 98, 105, "red")
-    # sala dos fundos (bandeira no meio), atras de uma parede com duas portas
-    door(44, 105, 50, 108, "red")
-    door(72, 105, 78, 108, "red")
-    area(28, 108, 98, 118, "red")
-    raise_(38, 112, 54, 113, 2, T["TILE_W"])      # banco de alvenaria azulejado diante dos armarios
-    for x in (80, 84, 88, 92):                    # boxes de chuveiro encostados na parede do fundo
-        raise_(x, 113, x + 1, 118, 7, T["TILE_W"])
+    # ---------------- vestiario CLA (oeste, vermelho); o RVSF e o mesmo girado (leste, azul)
+    area(20, 48, 33, 80, "red")
+    door(33, 50, 36, 55, "red")                   # duas portas para o salao
+    door(33, 73, 36, 78, "red")
+    raise_(27, 60, 29, 68, 3, T["TILE_W"])         # mureta diante da bandeira: cobre sem fechar a base
 
-    # ---------------- corredor de servico: fundo do vestiario -> galeria do salao
-    area(101, 72, 106, 115, "serv")
-    door(96, 74, 101, 80, "serv")                 # porta para a galeria
-    door(98, 108, 101, 115, "serv")               # porta para os chuveiros
-    pillar(101, 92, 106, 95)                      # porta corta-fogo no meio do corredor
-    door(102, 92, 105, 95, "serv", 7)
+    # ---------------- sala de chuveiros ao sul, ligada ao salao e ao vestiario
+    area(24, 87, 78, 96, "serv")
+    door(52, 84, 57, 87, "serv")
+    door(71, 84, 76, 87, "serv")
+    door(24, 80, 30, 87, "serv")                  # passagem do vestiario para os chuveiros
+    for x in (40, 44, 48):                        # boxes de chuveiro na parede do fundo
+        raise_(x, 91, x + 1, 96, 7, T["TILE_W"])
 
     finish_walls()
 
 
 # ================================================================ entidades
 ents = []
-# (x inicial, x final, y, angulo): armarios a cada 2 cubos, de costas para a parede
-LOCKER_ROWS = [(30, 42, 104, LOCKER_S), (52, 70, 104, LOCKER_S), (80, 96, 104, LOCKER_S),   # sala de spawn
-               (38, 54, 117, LOCKER_S)]                                    # sala da bandeira
+# armarios a cada 2 cubos, de costas para a parede oeste do vestiario: (x, y inicial, y final)
+LOCKER_ROWS = [(21, 49, 55), (21, 73, 79)]
 
 
 def ent(x, y, z, etype, a1=0, a2=0, a3=0, a4=0):
@@ -319,61 +301,54 @@ def light(x, y, radius, r, g=0, b=0):
 
 
 def build_entities():
-    # bandeiras dentro de cada base, no meio da sala dos fundos do vestiario:
-    # para capturar e preciso atravessar o vestiario inimigo inteiro.
-    # attr1 = angulo x10; yaw 0 olha para -y (norte), 180 para +y (sul).
-    ent(63, 114, 0, CTF_FLAG, 0, TEAM_CLA)
-    ent(RP - 63, RP - 114, 0, CTF_FLAG, 1800, TEAM_RVSF)
+    # bandeira dentro de cada vestiario, no fundo, protegida por uma divisoria:
+    # para capturar e preciso entrar na base inimiga e contornar a divisoria.
+    # attr1 = angulo x10; yaw 90 olha para +x, 270 para -x.
+    ent(23, 64, 0, CTF_FLAG, 900, TEAM_CLA)
+    ent(RP - 23, RP - 64, 0, CTF_FLAG, 2700, TEAM_RVSF)
 
-    # 8 spawns por time na sala dos armarios, olhando para o salao
-    for x, y in [(33, 97), (38, 98), (47, 97), (55, 97), (73, 97), (81, 97), (90, 98), (95, 97)]:
-        ent(x, y, 0, PLAYERSTART, 0, TEAM_CLA)
-        ent(RP - x, RP - y, 0, PLAYERSTART, 1800, TEAM_RVSF)
+    # 8 spawns por time no vestiario, olhando para o salao (yaw 90 = +x)
+    for x, y in [(24, 51), (30, 51), (24, 77), (30, 77), (31, 57), (31, 71), (25, 56), (25, 72)]:
+        ent(x, y, 0, PLAYERSTART, 900, TEAM_CLA)
+        ent(RP - x, RP - y, 0, PLAYERSTART, 2700, TEAM_RVSF)
 
-    # spawns FFA (DM, LSS, OSOK...) espalhados pelo mapa
-    for x, y in [(46, 86), (70, 74), (92, 82), (35, 70), (104, 88), (88, 110)]:
+    # spawns FFA (DM, LSS, OSOK...)
+    for x, y in [(44, 70), (70, 80), (60, 92), (27, 84), (88, 66), (34, 92)]:
         for k, (px, py) in enumerate(points(x, y)):
             ent(px, py, S(px, py).floor, PLAYERSTART, 1800 * k, TEAM_FFA)
 
     # Itens (nao existem armas no chao no AssaultCube: a arma primaria e escolhida no spawn)
-    item(I_AMMO, 40, 96)          # sala dos armarios
-    item(I_AMMO, 88, 96)
-    item(I_GRENADE, 64, 96)
-    item(I_HEALTH, 64, 101)
-    item(I_HELMET, 34, 110)       # sala dos fundos
-    item(I_CLIPS, 76, 116)
-    item(I_HEALTH, 96, 116)
-    item(I_HEALTH, 35, 76)        # salao
-    item(I_AMMO, 80, 80)
-    item(I_GRENADE, 49, 64)       # em cima da torre de salto
-    item(I_AKIMBO, 103, 98)       # corredor de servico
+    item(I_AMMO, 31, 53)          # vestiario
+    item(I_HEALTH, 31, 75)
+    item(I_HELMET, 23, 70)        # atras da divisoria, perto da bandeira
+    item(I_HEALTH, 40, 82)        # salao
+    item(I_AMMO, 76, 80)
+    item(I_GRENADE, 56, 81)
+    item(I_CLIPS, 30, 92)         # chuveiros
+    item(I_AKIMBO, 64, 92)
     item(I_ARMOUR, 64, 64)        # colete unico no fundo da piscina (centro exato do mapa)
 
-    # luzes: salao claro + luz azulada saindo da piscina e das hidromassagens
-    for y in range(42, 90, 12):
-        for x in range(36, 96, 14):
-            if y < 64 or (y == 64 and x < 64):
-                light(x, y, 22, 70)
+    # luzes: salao claro + luz azulada das piscinas; vestiario e chuveiros
+    for y in (48, 58):
+        for x in range(40, 92, 12):
+            light(x, y, 22, 70)
     light(58, 60, 16, 40, 110, 140)
     light(70, 68, 16, 40, 110, 140)
-    light(45, 78, 10, 40, 110, 140)
-    # vestiarios: luz um pouco quente, e o corredor mais fraco
-    for x in range(34, 98, 12):
-        light(x, 99, 16, 80, 72, 68)
-        light(x, 113, 16, 80, 72, 68)
-    for y in (78, 92, 106):
-        light(103, y, 14, 60)
+    light(84, 78, 10, 40, 110, 140)
+    for y in (52, 64, 76):
+        light(26, y, 16, 80, 72, 68)
+    for x in (30, 46, 62):
+        light(x, 91, 16, 60)
 
     # decoracao (modelos nativos)
-    # fileiras continuas de armarios encostadas nas paredes, entre as portas
-    for x0, x1, y, ang in LOCKER_ROWS:
-        for x in range(x0, x1 + 1, 2):
-            mapmodel(M["LOCKER"], x, y, ang)
-    for x in range(36, 96, 12):                   # luminarias no forro dos vestiarios
-        mapmodel(M["LAMP"], x, 99, 0, 9.4)
-        mapmodel(M["LAMP"], x, 113, 0, 9.4)
-    mapmodel(M["PALM"], 55, 84)                   # palmeiras nos canteiros
-    mapmodel(M["PALM"], 76, 77)
+    for x, y0, y1 in LOCKER_ROWS:
+        for y in range(y0, y1 + 1, 2):
+            mapmodel(M["LOCKER"], x, y, LOCKER_W)
+    for y in (52, 64, 76):                        # luminarias no forro
+        mapmodel(M["LAMP"], 26, y, 90, 9.4)
+    for x in (34, 50, 66):
+        mapmodel(M["LAMP"], x, 91, 0, 7.4)
+    mapmodel(M["PALM"], 64, 78)                   # palmeira no canteiro
 
     # som ambiente de agua no centro (attr1 = slot, attr2 = raio, attr4 = volume)
     ent(64, 64, 0, SOUND, 0, 40, 0, 100)
